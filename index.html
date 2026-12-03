@@ -40,7 +40,9 @@ p{margin:8px 0}.eyebrow{color:var(--brass);font-size:12px;font-weight:700;letter
 select{background:#0b1310;color:#fff;border:1px solid var(--brass);border-radius:7px;padding:9px;min-width:80px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-width:48px;min-height:46px;font:700 18px var(--mono);background:#24372e;color:#fff;border:1px solid var(--brass);border-radius:7px}
 .bits{font:700 16px var(--mono);word-break:break-all;background:#0b1310;border-radius:8px;padding:12px;color:var(--ok);min-height:48px}
-.bytes{display:flex;flex-wrap:wrap;gap:6px}.bytes span{border:1px solid var(--line);background:#0b1310;border-radius:6px;padding:7px 9px;font:700 14px var(--mono)}
+.bytes{display:flex;flex-wrap:wrap;gap:6px}.bytes button{border:1px solid var(--line);background:#0b1310;color:var(--text);border-radius:6px;padding:9px 12px;min-height:44px;font:700 15px var(--mono)}.bytes button:hover{border-color:var(--brass)}.bytes button.sel{background:#ffd45c;color:#221a00;border-color:#fff}
+.tables span.hl{background:#ffd45c;color:#221a00;font-weight:700;outline:2px solid #fff;outline-offset:1px}
+.door .found{display:block;font:700 22px var(--mono);letter-spacing:.14em;color:var(--brass);margin:4px 0 2px}
 table{border-collapse:collapse;width:100%;font:13px var(--mono);text-align:center}td,th{border:1px solid var(--line);padding:4px}
 details{border:1px solid var(--line);border-radius:9px;padding:10px;margin:12px 0}summary{cursor:pointer;color:var(--brass);font-weight:700}
 .tables{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:3px;margin-top:9px;font:12px var(--mono)}.tables span{background:#0b1310;padding:5px;border-radius:4px;text-align:center}
@@ -103,7 +105,7 @@ const SAVE='grup2-enigma';
 let done=0,won=false,saved=null,G=null;
 try{const s=JSON.parse(localStorage.getItem(SAVE)||'{}');done=Math.min(4,Math.max(0,s.done|0));won=!!s.won&&done===4;saved=s.g||null}catch(e){}
 const fresh=()=>({hints:[0,0,0,0,0],blinked:false,shift:0,book:-1,key:false,cells:Array(12).fill(''),look:'A',tool:false,used:0,split:false,
-  pos:[0,0,0],cur:[0,0,0],pairs:[],pick:'',tape:'',rot:false,ans:{}});
+  sel:-1,pos:[0,0,0],cur:[0,0,0],pairs:[],pick:'',tape:'',rot:false,ans:{}});
 let st=fresh(),view='home',timers=[];
 const save=()=>{try{localStorage.setItem(SAVE,JSON.stringify({done,won,g:G&&G.seed}))}catch(e){}};
 const app=$('#app');
@@ -126,7 +128,7 @@ function how(){app.innerHTML=`<div class="eyebrow">OYUN REHBERİ</div><h1>Nasıl
 <li>Takıldığında üç aşamalı ipucu al. Yanlış cevap ilerlemeni silmez.</li><li>Mesaj Kasası’nda şifreli yönergeyi çöz, fişleri yönergeye göre birleştir ve kasa anahtarını yaz.</li>
 <li>Önceki odalarda bulduğun sözcükleri aklında tut. Kâğıda not almak işine yarar.</li></ol><p class="muted">Kod yazman veya kriptoloji bilmen gerekmez.</p><button class="btn" id="start">Merkeze gir</button></div>`;on('#start',()=>go('map'))}
 function map(){view='map';const names=[...ROOMS.map(r=>r.name),'Mesaj Kasası'];
- app.innerHTML=`<div class="eyebrow">MERKEZ PLANI · ${done}/4 FİŞ</div><h1>Odalar</h1><div class="map">${names.map((n,i)=>`<button class="door" data-i="${i}" ${i>done?'disabled':''}><span>AŞAMA ${i+1} · ${(i<4?i<done:won)?'✓ TAMAMLANDI':i<=done?'AÇIK':'KİLİTLİ'}</span><b>${n}</b><span>${['Işıklı telgraf ve şifre çarkı','Üç defter, tek anahtar','Karakterlerden bitlere','Rotorlar, kablolar, lambalar','Son yönerge ve kasa anahtarı'][i]}</span></button>`).join('')}</div>`;
+ app.innerHTML=`<div class="eyebrow">MERKEZ PLANI · ${done}/4 FİŞ</div><h1>Odalar</h1><div class="map">${names.map((n,i)=>`<button class="door" data-i="${i}" ${i>done?'disabled':''}><span>AŞAMA ${i+1} · ${(i<4?i<done:won)?'✓ TAMAMLANDI':i<=done?'AÇIK':'KİLİTLİ'}</span>${i<4&&i<done?`<strong class="found">${G['p'+(i+1)]}</strong>`:(i===4&&won?'<strong class="found">389KMRSF</strong>':'')}<b>${n}</b><span>${['Işıklı telgraf ve şifre çarkı','Üç defter, tek anahtar','Karakterlerden bitlere','Rotorlar, kablolar, lambalar','Son yönerge ve kasa anahtarı'][i]}</span></button>`).join('')}</div>`;
  on('.door',e=>{const i=+e.dataset.i;go(i===4?'final':i)})}
 
 function frame(i,title,tag,desc,info,body){app.innerHTML=`<div class="eyebrow">AŞAMA ${i+1} · ${tag}</div><h1>${title}</h1><p>${desc}</p><div class="grid"><section class="panel">${body}</section><aside class="panel"><h2>Bilgi kartı</h2><p>${info}</p><h3>İpuçları</h3><div id="hints"></div><button class="btn alt" id="hintBtn"></button></aside></div>`;drawHints(i)}
@@ -168,11 +170,13 @@ function r3(r){const CODE=G.c3,B64=ABC+ABC.toLowerCase()+'0123456789+/';
 <h3>1) Masaya hangi işlemi uygulayacaksın?</h3><div class="row"><button class="btn alt tool" data-t="0">Gizli anahtarla şifre çöz</button><button class="btn alt tool" data-t="1">Base64 kodunu geri çevir</button><button class="btn alt tool" data-t="2">SHA-256 özeti al</button></div><div id="toolMsg" class="msg" hidden></div>
 <div id="work" ${st.tool?'':'hidden'}><h3>2) Sıradaki karaktere dokunarak masaya koy</h3><div class="chips">${[...CODE].map((c,k)=>`<button data-c="${k}" aria-label="${k+1}. karakter ${c}">${c}</button>`).join('')}</div><p id="last" class="muted" aria-live="polite"></p><div class="bits" id="bits"></div>
 <div class="row"><button class="btn alt" id="split">Bitleri 8’li gruplara ayır</button></div><div id="bytes" class="bytes"></div>
-<details><summary>ASCII tablosu: A–Z (8 bit)</summary><div class="tables">${[...ABC].map((c,k)=>`<span>${(65+k).toString(2).padStart(8,'0')}<br>${65+k} = ${c}</span>`).join('')}</div></details>
+<details id="asciiD"><summary>ASCII tablosu: A–Z (8 bit)</summary><div class="tables">${[...ABC].map((c,k)=>{const b=(65+k).toString(2).padStart(8,'0');return `<span data-bin="${b}">${b}<br>${65+k} = ${c}</span>`}).join('')}</div></details>
 <details><summary>Base64 karakter tablosu</summary><div class="tables">${[...B64].map((c,k)=>`<span><b>${c}</b> → ${k}</span>`).join('')}</div></details>
 <h3>3) Sözcüğü yaz</h3></div><div id="answerBox" ${st.tool?'':'hidden'}>${answerForm('Banttaki sözcük')}</div>`);
+ const mark=()=>{$$('#asciiD .tables span').forEach(x=>x.classList.remove('hl'));const sb=$('#bytes .sel');if(!sb)return;const t=$('#asciiD .tables span[data-bin="'+sb.dataset.bin+'"]');if(t){$('#asciiD').open=true;t.classList.add('hl');t.scrollIntoView({block:'nearest',behavior:'smooth'})}};
  const draw=()=>{const b=bits();$('#bits').textContent=b||'Masa boş';$$('[data-c]').forEach((e,k)=>e.disabled=k!==st.used);$('#split').disabled=st.used<CODE.length;
-  $('#bytes').innerHTML=st.split?(b.match(/.{8}/g)||[]).map((x,k)=>`<span>${k+1}) ${x}</span>`).join('')+`<p class="muted">Artan ${b.length%8} bit dolgudur, harf oluşturmaz.</p>`:''};draw();
+  $('#bytes').innerHTML=st.split?(b.match(/.{8}/g)||[]).map((x,k)=>`<button type="button" data-byte="${k}" data-bin="${x}" class="${st.sel===k?'sel':''}">${k+1}) ${x}</button>`).join('')+`<p class="muted">Artan ${b.length%8} bit dolgudur, harf oluşturmaz.</p>`:'';mark()};draw();
+ $('#bytes').onclick=e=>{const bt=e.target.closest('button[data-byte]');if(!bt)return;st.sel=+bt.dataset.byte;$$('#bytes button').forEach(x=>x.classList.toggle('sel',x===bt));mark()};
  on('.tool',e=>{const t=+e.dataset.t;if(t===1){st.tool=true;$('#work').hidden=$('#answerBox').hidden=false;msg('#toolMsg','Doğru. Base64 şifreleme değil, kodlamadır; geri çevirmek için gizli anahtar gerekmez.',true)}else msg('#toolMsg',t===0?'Bu bantta gizli anahtar yok. Sondaki = işaretine ve kenar notuna bak.':'SHA-256 tek yönlü bir özet üretir; banttaki sözcüğü geri vermez.')});
  on('[data-c]',e=>{const c=CODE[st.used];st.used++;$('#last').textContent=c==='='?'= dolgu işaretidir, bit eklemez.':`${c} → ${B64.indexOf(c)} → ${B64.indexOf(c).toString(2).padStart(6,'0')}`;draw()});
  on('#split',()=>{st.split=true;draw()});
@@ -186,7 +190,7 @@ function press(letter,p,pairs){const n=p.slice();if(n[1]===NOTCH[1]){n[0]=(n[0]+
  for(const k of[0,1,2])c=(WIRE[k].indexOf(ABC[(c+n[k])%26])-n[k]+26)%26;return{out:plug(ABC[c]),pos:n}}
 const KB=['QWERTZUIO','ASDFGHJK','PYXCVBNML'];
 function r4(r){const C=G.c4;
- frame(3,r.name,r.tag,r.desc,r.info,`<div class="paper">YAKALANAN KAYIT<div class="cipher" id="ct"></div>Rotor kartı: “İlk üç odada bulduğun sözcükler kapıyı gösterir; her birinin ilk adımı, kendi sırasıyla.”<br>Bakım etiketi: “Kablolar: A–M ve E–T.”</div>
+ frame(3,r.name,r.tag,r.desc,r.info,`<div class="paper">YAKALANAN KAYIT<div class="cipher" id="ct"></div>Rotor kartı: “İlk üç odada bulduğun sözcükler kapıyı gösterir; her birinin ilk adımı, kendi sırasıyla.”<br>Bakım etiketi: “Kablolar: ${G.w[0]}–${G.w[1]} ve ${G.w[2]}–${G.w[3]}.”</div>
 <h3>1) Rotor başlangıç ayarı</h3><div class="machine"><div class="dials">${['Rotor I','Rotor II','Rotor III'].map((n,k)=>`<div class="dial"><small>${n}</small><br><button data-d="${k}" data-s="1" aria-label="${n} ileri">▲</button><output id="d${k}"></output><button data-d="${k}" data-s="25" aria-label="${n} geri">▼</button></div>`).join('')}</div></div>
 <h3>2) Fiş panosu</h3><p class="muted">Kablo takmak için art arda iki harfe dokun. Kabloyu sökmek için bağlı bir harfe dokun.</p><div class="machine kb plug">${KB.map(row=>`<div class="kbrow">${[...row].map(c=>`<button data-p="${c}">${c}</button>`).join('')}</div>`).join('')}</div><p id="pairs" aria-live="polite"></p>
 <h3>3) Şifreli kaydı sırayla tuşla</h3><div class="machine kb"><div aria-hidden="true">${KB.map(row=>`<div class="kbrow">${[...row].map(c=>`<span class="bulb" id="L${c}">${c}</span>`).join('')}</div>`).join('')}</div><hr style="border-color:#9c7a48">${KB.map(row=>`<div class="kbrow">${[...row].map(c=>`<button data-t="${c}">${c}</button>`).join('')}</div>`).join('')}</div>
@@ -234,17 +238,19 @@ const P2=[
  {k:'KILIT',p:'DOSYA',r:'kapıyı kapalı tutanın adıdır',d:['MUHUR','FENER']},
  {k:'SAAT',p:'SIRA',r:'zamanı gösterenin adıdır',d:['FENER','KOPRU']},
  {k:'LAMBA',p:'MESAJ',r:'geceleyin masayı aydınlatanın adıdır',d:['MUHUR','KILIT']}];
+const rw=()=>{const a=[...ABC];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,4).join('')};
 const rnd=n=>{if(window.crypto&&crypto.getRandomValues){const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n}return Math.floor(Math.random()*n)};
 function build(sd){
- const ok=sd&&P1[sd.a]&&P2[sd.b]&&P3[sd.c]&&P4[sd.d]&&sd.s>=1&&sd.s<=25&&[0,1,2].includes(sd.o);
+ if(sd&&sd.w===undefined)sd.w='AMET';
+ const ok=sd&&/^[A-Z]{4}$/.test(sd.w)&&new Set(sd.w).size===4&&P1[sd.a]&&P2[sd.b]&&P3[sd.c]&&P4[sd.d]&&sd.s>=1&&sd.s<=25&&[0,1,2].includes(sd.o);
  const reused=!!ok;
- if(!ok)sd={a:rnd(P1.length),b:rnd(P2.length),c:rnd(P3.length),d:rnd(P4.length),s:3+rnd(6),o:rnd(3)};
+ if(!ok)sd={a:rnd(P1.length),b:rnd(P2.length),c:rnd(P3.length),d:rnd(P4.length),s:3+rnd(6),o:rnd(3),w:rw()};
  const e=P2[sd.b],p1=P1[sd.a],p3=P3[sd.c],p4=P4[sd.d],k=e.k,p2=e.p,sh=sd.s;
  const idx=c=>ABC.indexOf(c);
  const c1=[...p1].map(c=>ABC[(idx(c)+sh)%26]).join('');
  const c2=[...p2].map((c,i)=>ABC[(idx(c)+idx(k[i]))%26]).join('');
  const c3=btoa(p3);
- const pairs=['AM','ET'];let pos=[idx(p1[0]),idx(p2[0]),idx(p3[0])],c4='';
+ const pairs=[sd.w.slice(0,2),sd.w.slice(2)];let pos=[idx(p1[0]),idx(p2[0]),idx(p3[0])],c4='';
  for(const ch of p4){const x=press(ch,pos,pairs);pos=x.pos;c4+=x.out}
  const books=[D[e.d[0]],D[e.d[1]]];books.splice(sd.o,0,D[k]);
  const b0=p3.charCodeAt(0),bin=b0.toString(2).padStart(8,'0'),dd=idx(c2[0])-idx(k[0]);
@@ -261,7 +267,7 @@ function build(sd){
  ROOMS[3].hints=['Makinenin ayarını daha önce çözdüğün kayıtlarda ara. Kablolar için bakım etiketini oku.',
   'İlk üç odada bulduğun sözcüklerin ilk harflerini oda sırasıyla rotorlara yerleştir. Etiketteki iki harf çiftini fiş panosunda bağla.',
   `İlk rotor ${p1[0]} ile başlar (1. odadaki sözcüğün ilk harfi). Ayar doğruysa ilk tuş ${c4[0]} bastığında ${p4[0]} lambası yanar.`];
- return{seed:sd,reused,p1,c1,p2,c2,q:e.r,k,books,p3,c3,p4,c4,s:sh};
+ return{seed:sd,w:sd.w,reused,p1,c1,p2,c2,q:e.r,k,books,p3,c3,p4,c4,s:sh};
 }
 G=build(done>0?saved:null);if(done>0&&!G.reused){done=0;won=false}save();
 

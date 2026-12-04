@@ -356,4 +356,95 @@ function r4(r){const C=G.c4;
 /* 5: ROT13 + final */
 function finale(){const TXT='SVFYREV QNZTN FNNGVAR TBER REXRAQRA TRPR QVM';
  frame(4,'Mesaj Kasası','ROT13 + FİNAL','Kasanın üzerindeki yönergeyi çöz. Yalnızca yönerge yetmez: fişlerini ona göre birleştirip kasa anahtarını yazmalısın.','ROT13, her harfi 13 konum kaydırır. Aynı işlemi iki kez uygulamak başlangıç metnini verir. Güçlü bir koruma sağlamaz.',
- `<div class="paper">KASA YÖNERGESİ<div class="cipher" style="font-size:clamp(17px,4vw,25px)">${TXT}</div></div><h3>ROT13 çarkı</h3><div class="strip">${[...ABC.slice(0,13)].map(c=... (11 KB kaldı)
+ `<div class="paper">KASA YÖNERGESİ<div class="cipher" style="font-size:clamp(17px,4vw,25px)">${TXT}</div></div><h3>ROT13 çarkı</h3><div class="strip">${[...ABC.slice(0,13)].map(c=>`<span>${c}</span>`).join('')}</div><div class="strip">${[...ABC.slice(13)].map(c=>`<span class="plain">${c}</span>`).join('')}</div>
+<form class="row" id="rotForm"><input class="field" id="rotAns" autocomplete="off" spellcheck="false" aria-label="Çözülmüş yönerge" placeholder="YÖNERGENİN ÇÖZÜMÜ"><button class="btn">Yönergeyi doğrula</button></form><div id="rotMsg" class="msg" role="status" hidden></div>
+<div id="vault" ${st.rot?'':'hidden'}><h3>Arşiv fişlerin</h3><div class="slips">${SLIPS.map((s,i)=>`<div class="paper">${i+1}. oda fişi<b>${s[0]}</b>⌚ ${s[1]}</div>`).join('')}</div><h3>Kasa anahtarı</h3><form class="row" id="keyForm"><input class="field" id="keyAns" maxlength="12" autocomplete="off" spellcheck="false" aria-label="Kasa anahtarı" placeholder="8 KARAKTER"><button class="btn">Kasayı aç</button></form><div id="keyMsg" class="msg" role="status" hidden></div></div>`);
+ const ra=$('#rotAns');if(st.rot){ra.value='FISLERI DAMGA SAATINE GORE ERKENDEN GECE DIZ';ra.readOnly=true}
+ $('#rotForm').onsubmit=e=>{e.preventDefault();if(clean(ra.value)==='FISLERIDAMGASAATINEGOREERKENDENGECEDIZ'){st.rot=true;$('#vault').hidden=false;ra.readOnly=true;msg('#rotMsg','Yönerge çözüldü. Şimdi fişleri yönergeye göre birleştir.',true)}else msg('#rotMsg','Yönerge henüz doğru değil. Her harfi çarktaki eşiyle değiştir.')};
+ $('#keyForm').onsubmit=e=>{e.preventDefault();if(st.rot&&clean($('#keyAns').value)==='389KMRSF'){tStop();won=true;save();go('win')}else msg('#keyMsg','Kasa açılmadı. Yönergeyi bir daha oku ve fişlerin üzerindeki bilgileri karşılaştır. Fişlerin kaybolmadı.')}}
+function win(){const TEL='“Köprünün öte yanındakilere: Gece boyunca beklediğiniz haber şudur: Sel çekildi, köprü onarıldı. Herkes güvende. Sabah ilk ışıkla yanınızdayız. Lambayı açık bırakın.”';
+ app.innerHTML=`<div class="burst"><div class="eyebrow">GÖREV TAMAMLANDI</div><h1>Kasa açıldı!</h1></div><p>Kayıp sayfa yerine döndü. Telgraf No 47’nin tamamı:</p><div class="paper reveal" id="tel" aria-label="${TEL}">${TEL}</div>
+<section class="panel times"><h2>Süre raporu</h2>${ROOM_NAMES.map((n,i)=>`<div><span>${i+1}. ${n}</span><b>${T[i]?fmt(T[i]):'--:--'}</b></div>`).join('')}<div class="total"><span>TOPLAM SÜRE</span><b>${fmt(total())}</b></div></section>
+<p>Tebrikler araştırmacı. Caesar, Vigenère, Base64, Enigma mantığı ve ROT13 aşamalarını tamamladın.</p><div class="row"><button class="btn" id="again">Yeni araştırma başlat</button><button class="btn alt" id="toMap">Merkez planı</button></div>`;on('#again',reset);on('#toMap',()=>go('map'))}
+function reset(){tStop();done=0;won=false;T=[0,0,0,0,0];st=fresh();G=build(null);save();go('home')}
+
+/* Rastgele oyun üretimi: her yeni araştırmada kelimeler havuzdan seçilir */
+const P1=['KULE','KALE','LIMAN','DENIZ','RADYO','ANTEN','SINYAL','PUSULA','HARITA','MORS'];
+const P3=['YANKI','SABAH','KURYE','DUMAN','SELAM','MEKAN','ILETI','BULUT'];
+const P4=['BELGEMAHZENDE','MESAJKASADA','ARSIVKAPISI','KAYITDEFTERI','SIFRELIMESAJ','TELGRAFODASI','HABERMERKEZI','MUHURLUZARF'];
+const D={
+ FENER:['Liman Defteri','“Gece yarısı sis bastı. Kıyıdaki FENER sabaha kadar gemilere yol gösterdi.”','FENER'],
+ MUHUR:['Posta Defteri','“Salı günü 12 mektup geldi. Zarflar kırmızı MUHUR mumuyla kapatıldı.”','MUHUR'],
+ SAAT:['Bakım Defteri','“Duvar saati yine geri kaldı. SAAT ustası çağrılacak.”','SAAT'],
+ KILIT:['Depo Defteri','“Arşiv kapısına yeni bir KILIT takıldı, anahtarı müdürde.”','KILIT'],
+ KOPRU:['Nehir Defteri','“Sel sabaha doğru yükseldi. İki yakayı bağlayan KOPRU ayakta kaldı.”','KOPRU'],
+ LAMBA:['Telgraf Defteri','“Gece vardiyasında masadaki LAMBA hiç sönmedi.”','LAMBA']};
+const P2=[
+ {k:'FENER',p:'ARSIV',r:'geceleri gemilere yol gösterenin adıdır',d:['MUHUR','SAAT']},
+ {k:'KOPRU',p:'KAYIT',r:'iki yakayı birbirine bağlayanın adıdır',d:['SAAT','KILIT']},
+ {k:'MUHUR',p:'ROTOR',r:'mektubu kapatıp doğrulayanın adıdır',d:['KILIT','SAAT']},
+ {k:'KILIT',p:'DOSYA',r:'kapıyı kapalı tutanın adıdır',d:['MUHUR','FENER']},
+ {k:'SAAT',p:'SIRA',r:'zamanı gösterenin adıdır',d:['FENER','KOPRU']},
+ {k:'LAMBA',p:'MESAJ',r:'geceleyin masayı aydınlatanın adıdır',d:['MUHUR','KILIT']}];
+const rw=()=>{const a=[...ABC];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,4).join('')};
+const rnd=n=>{if(window.crypto&&crypto.getRandomValues){const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n}return Math.floor(Math.random()*n)};
+function build(sd){
+ if(sd&&sd.w===undefined)sd.w='AMET';
+ const ok=sd&&/^[A-Z]{4}$/.test(sd.w)&&new Set(sd.w).size===4&&P1[sd.a]&&P2[sd.b]&&P3[sd.c]&&P4[sd.d]&&sd.s>=1&&sd.s<=25&&[0,1,2].includes(sd.o);
+ const reused=!!ok;
+ if(!ok)sd={a:rnd(P1.length),b:rnd(P2.length),c:rnd(P3.length),d:rnd(P4.length),s:3+rnd(6),o:rnd(3),w:rw()};
+ const e=P2[sd.b],p1=P1[sd.a],p3=P3[sd.c],p4=P4[sd.d],k=e.k,p2=e.p,sh=sd.s;
+ const idx=c=>ABC.indexOf(c);
+ const c1=[...p1].map(c=>ABC[(idx(c)+sh)%26]).join('');
+ const c2=[...p2].map((c,i)=>ABC[(idx(c)+idx(k[i]))%26]).join('');
+ const c3=btoa(p3);
+ const pairs=[sd.w.slice(0,2),sd.w.slice(2)];let pos=[idx(p1[0]),idx(p2[0]),idx(p3[0])],c4='';
+ for(const ch of p4){const x=press(ch,pos,pairs);pos=x.pos;c4+=x.out}
+ const books=[D[e.d[0]],D[e.d[1]]];books.splice(sd.o,0,D[k]);
+ const b0=p3.charCodeAt(0),bin=b0.toString(2).padStart(8,'0'),dd=idx(c2[0])-idx(k[0]);
+ ROOMS[0].hints=['Bu mesajdaki bütün harfler aynı miktarda kaydırılmış. Kaydırma sayısını telgraf lambası söylüyor.',
+  'Lambanın kaç kez yandığını say ve çarkı o sayıya getir. Üst sıradaki şifreli harfin altındaki harfi oku.',
+  `İlk harf ${c1[0]}. Alfabede ${c1[0]} harfinden ${sh} harf geri gidersen ${p1[0]} harfine ulaşırsın. Diğer ${p1.length-1} harf sende.`];
+ ROOMS[1].info='Vigenère şifresinde anahtar sözcüğün her harfi farklı bir kaydırma miktarıdır. Anahtar mesajdan kısaysa tekrar eder; bu kayıtta anahtar mesaj kadar uzundur, tekrar yoktur.';
+ ROOMS[1].hints=['Operatörün notunu dikkatle oku: anahtarın ne olduğunu tarif ediyor. Defterleri aç; yalnızca biri tarife uyuyor.',
+  'Her harfin altına anahtarın bir harfini yaz. Çözme aracında anahtar harfini seç, üst sırada şifreli harfi bul ve hemen altındaki parlayan harfi oku.',
+  `İlk sütunda şifreli harf ${c2[0]}, anahtar harfi ${k[0]}. ${c2[0]}(${idx(c2[0])}) − ${k[0]}(${idx(k[0])}) = ${dd<0?dd+' → '+(dd+26):dd}, yani ${p2[0]}. Aynı yolu sürdür.`];
+ ROOMS[2].hints=['Sondaki = işareti bir dolgu işaretidir. Bu kayıt gizlenmemiş, yalnızca başka biçimde yazılmış.',
+  'Karakterleri soldan sağa masaya koy. Her biri 6 bit verir. Sonra bitleri 8’li gruplara ayır ve ASCII tablosunda ara.',
+  `İlk 8 bit ${bin}. Onluk değeri ${b0}, yani ${p3[0]}. Kalan grupları aynı yolla bul.`];
+ ROOMS[3].hints=['Makinenin ayarını daha önce çözdüğün kayıtlarda ara. Kablolar için bakım etiketini oku.',
+  'İlk üç odada bulduğun sözcüklerin ilk harflerini oda sırasıyla rotorlara yerleştir. Etiketteki iki harf çiftini fiş panosunda bağla.',
+  `İlk rotor ${p1[0]} ile başlar (1. odadaki sözcüğün ilk harfi). Ayar doğruysa ilk tuş ${c4[0]} bastığında ${p4[0]} lambası yanar.`];
+ return{seed:sd,w:sd.w,reused,p1,c1,p2,c2,q:e.r,k,books,p3,c3,p4,c4,s:sh};
+}
+G=build(done>0?saved:null);if(done>0&&!G.reused){done=0;won=false}if(done===0)T=[0,0,0,0,0];save();
+
+let armed;$('#resetBtn').onclick=e=>{const b=e.currentTarget;if(armed){clearTimeout(armed);armed=null;b.textContent='Baştan başla';reset()}else{b.textContent='Emin misin? Tekrar dokun';armed=setTimeout(()=>{armed=null;b.textContent='Baştan başla'},3500)}};
+$('#home').onclick=()=>go('home');$('#mapBtn').onclick=()=>go('map');$('#abcBtn').onclick=()=>$('#abc').showModal();
+$('#abcTable').innerHTML=[...ABC].map((c,i)=>`<span><b>${c}</b> = ${i}</span>`).join('');
+
+/* ---- Görsel efektler: oyun durumuna dokunmaz ---- */
+const calm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const GL='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$%&@<>/*+=';
+function scramble(el,dur){const nodes=[];const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);while(w.nextNode())nodes.push([w.currentNode,w.currentNode.nodeValue]);
+ const t0=performance.now();const step=t=>{const p=Math.min(1,(t-t0)/dur);let k=0;
+  nodes.forEach(([n,s])=>{n.nodeValue=[...s].map(ch=>{k++;return /\s|[.,:;!?’“”…—–-]/.test(ch)||p>=1||(k*0.035+p*1.6)>1.25+Math.random()*.15?ch:GL[Math.random()*GL.length|0]}).join('')});
+  if(p<1)requestAnimationFrame(step);else nodes.forEach(([n,s])=>n.nodeValue=s)};requestAnimationFrame(step)}
+function typeOut(el){const full=el.textContent;el.textContent='';const c=document.createElement('span');c.className='caret';let i=0;
+ const tick=()=>{el.textContent=full.slice(0,i);el.appendChild(c);if(i++<full.length)timers.push(setTimeout(tick,i<3?120:24))};tick()}
+function fx(){if(calm)return;const h=$('#app h1');if(h)scramble(h,900);const tel=$('#tel');if(tel)typeOut(tel)}
+// imleç ışığı + panel kenar parıltısı
+document.addEventListener('pointermove',e=>{document.documentElement.style.setProperty('--mx',e.clientX+'px');document.documentElement.style.setProperty('--my',e.clientY+'px');
+ const p=e.target.closest&&e.target.closest('.panel,.door');if(p){const r=p.getBoundingClientRect();p.style.setProperty('--x',(e.clientX-r.left)+'px');p.style.setProperty('--y',(e.clientY-r.top)+'px')}},{passive:true});
+// arka planda süzülen şifre karakterleri
+(()=>{const cv=$('#glyphs');if(!cv||calm||!cv.getContext)return;const cx=cv.getContext('2d');let W,H,cols,drops,last=0;const fs=16;
+ const size=()=>{const d=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';cx.setTransform(d,0,0,d,0,0);cols=Math.ceil(W/(fs*1.6));drops=Array.from({length:cols},()=>Math.random()*-H/fs)};
+ size();addEventListener('resize',size);
+ const loop=t=>{requestAnimationFrame(loop);if(document.hidden||t-last<70)return;last=t;cx.fillStyle='rgba(5,4,13,.16)';cx.fillRect(0,0,W,H);cx.font='700 '+fs+'px "JetBrains Mono",monospace';
+  for(let i=0;i<cols;i++){if(Math.random()>.55)continue;const y=drops[i]*fs;const r=Math.random();cx.fillStyle=r>.975?'#ffffff':r>.6?'rgba(34,211,238,.55)':'rgba(168,85,247,.45)';
+   cx.fillText(GL[Math.random()*GL.length|0],i*fs*1.6,y);drops[i]=y>H&&Math.random()>.96?0:drops[i]+1}};requestAnimationFrame(loop)})();
+render();fx();
+})();
+</script>
+</body>
+</html>
